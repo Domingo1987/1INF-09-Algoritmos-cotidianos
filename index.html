@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ordena el Algoritmo</title>
+  <style>
+    /* =============================================
+       VARIABLES Y RESET
+       (Fuentes del sistema — no requiere internet)
+    ============================================= */
+    :root {
+      --bg: #f0f4ff;
+      --surface: #ffffff;
+      --surface2: #e8eeff;
+      --primary: #3b5bdb;
+      --primary-light: #748ffc;
+      --accent: #f59f00;
+      --accent2: #40c057;
+      --danger: #fa5252;
+      --text: #1a1a2e;
+      --text-soft: #5c6080;
+      --card-bg: #fff;
+      --card-border: #c5cdf9;
+      --card-drag: #e7ebff;
+      --card-over: #748ffc;
+      --card-distractor: #fff4e6;
+      --card-distractor-border: #ffc078;
+      --shadow: 0 4px 18px rgba(59,91,219,0.10);
+      --shadow-card: 0 2px 10px rgba(59,91,219,0.10);
+      --radius: 14px;
+      --radius-sm: 8px;
+      /* Fuentes seguras del sistema, sin necesidad de internet */
+      --font-title: 'Trebuchet MS', 'Arial Rounded MT Bold', Arial, sans-serif;
+      --font-body:  'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* =============================================
+       HEADER
+    ============================================= */
+    #header {
+      background: linear-gradient(135deg, var(--primary) 0%, #364fc7 100%);
+      color: white;
+      padding: 18px 32px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 3px 16px rgba(59,91,219,0.25);
+    }
+    #header h1 { font-family: var(--font-title); font-size: 1.9rem; letter-spacing: 0.5px; }
+    #header .subtitle { font-size: 0.85rem; opacity: 0.85; margin-top: 3px; font-weight: 600; }
+    #score-panel {
+      background: rgba(255,255,255,0.15);
+      border-radius: var(--radius);
+      padding: 10px 22px;
+      text-align: center;
+      min-width: 90px;
+    }
+    #score-panel .score-label { font-size: 0.75rem; opacity: 0.85; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    #score-panel .score-value { font-family: var(--font-title); font-size: 2rem; line-height: 1.1; }
+
+    /* =============================================
+       CONTENEDOR PRINCIPAL
+    ============================================= */
+    #main { max-width: 880px; margin: 32px auto 48px; padding: 0 18px; }
+
+    /* =============================================
+       PANTALLA DE INICIO
+    ============================================= */
+    #screen-intro {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 48px 40px;
+      text-align: center;
+    }
+    #screen-intro .big-icon { font-size: 5rem; margin-bottom: 16px; }
+    #screen-intro h2 {
+      font-family: var(--font-title);
+      font-size: 2rem;
+      color: var(--primary);
+      margin-bottom: 14px;
+    }
+    #screen-intro p {
+      font-size: 1.05rem;
+      color: var(--text-soft);
+      max-width: 540px;
+      margin: 0 auto 24px;
+      line-height: 1.7;
+    }
+    #screen-intro .hint-box {
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      border-left: 5px solid var(--primary-light);
+      padding: 14px 20px;
+      font-size: 0.97rem;
+      color: var(--text);
+      margin-bottom: 30px;
+      text-align: left;
+      line-height: 1.7;
+    }
+
+    /* =============================================
+       PANTALLA DEL JUEGO
+    ============================================= */
+    #screen-game { display: none; }
+
+    .challenge-header {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px 26px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+    }
+    .challenge-number {
+      background: var(--primary);
+      color: white;
+      font-family: var(--font-title);
+      font-size: 1.4rem;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .challenge-info h2 {
+      font-family: var(--font-title);
+      font-size: 1.35rem;
+      color: var(--primary);
+      margin-bottom: 5px;
+    }
+    .challenge-info .consigna { font-size: 0.97rem; color: var(--text-soft); line-height: 1.55; }
+    .tag-distractor {
+      display: none; /* controlado por JS */
+      background: var(--card-distractor);
+      border: 1px solid var(--card-distractor-border);
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #d97706;
+      padding: 2px 12px;
+      margin-top: 8px;
+    }
+
+    /* =============================================
+       TABLEROS
+    ============================================= */
+    .boards-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .board {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px 14px;
+      box-shadow: var(--shadow);
+      min-height: 300px;
+    }
+    .board-title {
+      font-weight: 800;
+      font-size: 0.82rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-soft);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--surface2);
+    }
+    .board-title span {
+      background: var(--primary-light);
+      color: white;
+      border-radius: 20px;
+      padding: 1px 10px;
+      font-size: 0.76rem;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    /* drop-zone: contenedor de tarjetas dentro de cada tablero */
+    .drop-zone {
+      min-height: 60px;
+      border-radius: var(--radius-sm);
+      padding: 4px 0;
+      transition: background 0.15s, outline 0.15s;
+    }
+    .drop-zone.drag-over {
+      background: var(--card-drag);
+      outline: 2px dashed var(--card-over);
+    }
+
+    /* =============================================
+       TARJETAS DE PASOS
+    ============================================= */
+    .step-card {
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px 12px 42px;
+      margin-bottom: 8px;
+      font-size: 0.97rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: grab;
+      position: relative;
+      user-select: none;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+      line-height: 1.4;
+    }
+    .step-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(59,91,219,0.16);
+      border-color: var(--primary-light);
+    }
+    .step-card.dragging { opacity: 0.45; cursor: grabbing; }
+
+    /* Ícono de arrastre */
+    .step-card::before {
+      content: "⠿";
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #c5cdf9;
+      font-size: 1.1rem;
+    }
+    /* Tarjeta distractor */
+    .step-card.distractor {
+      background: var(--card-distractor);
+      border-color: var(--card-distractor-border);
+    }
+    /* Número de posición (solo visible en board-order) */
+    .step-card .step-num {
+      display: none;
+      position: absolute;
+      left: -1px;
+      top: -1px;
+      background: var(--primary);
+      color: white;
+      font-size: 0.72rem;
+      font-weight: 800;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px 0 8px 0;
+      align-items: center;
+      justify-content: center;
+    }
+    #board-order .step-card .step-num { display: flex; }
+    /* Feedback visual tras comprobar */
+    .step-card.correct  { border-color: var(--accent2) !important; background: #f0fff4 !important; }
+    .step-card.incorrect{ border-color: var(--danger)  !important; background: #fff5f5 !important; }
+
+    /* =============================================
+       ZONA PASOS INNECESARIOS
+    ============================================= */
+    .unnecessary-zone-wrap {
+      background: #fff8e1;
+      border: 2px dashed #ffc078;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+    .unnecessary-zone-wrap .board-title { border-color: #ffd980; color: #b45309; }
+    .unnecessary-zone-wrap .board-title span { background: #f59f00; }
+    /* Texto de ayuda dentro de la zona (elemento permanente, no dentro del drop-zone) */
+    .discard-help {
+      font-size: 0.87rem;
+      color: #b45309;
+      padding: 6px 4px 2px;
+      font-style: italic;
+    }
+
+    /* =============================================
+       BOTONES
+    ============================================= */
+    .btn-row { display: flex; gap: 12px; justify-content: center; margin-top: 6px; flex-wrap: wrap; }
+    .btn {
+      font-family: var(--font-body);
+      font-size: 1rem;
+      font-weight: 800;
+      padding: 12px 28px;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.14); }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-accent  { background: var(--accent); color: #1a1a2e; }
+    .btn-gray    { background: #dde1f7; color: var(--primary); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* =============================================
+       RETROALIMENTACIÓN
+       IMPORTANTE: se controla exclusivamente via JS (style.display)
+       Las clases solo definen colores, no display.
+    ============================================= */
+    #feedback {
+      border-radius: var(--radius);
+      padding: 16px 22px;
+      margin-top: 16px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      display: none;          /* JS lo pone 'flex' al mostrar */
+      align-items: flex-start;
+      gap: 12px;
+      animation: fadeIn 0.3s;
+    }
+    @keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: none; } }
+    #feedback.ok  { background: #d3f9d8; border: 2px solid #40c057; color: #1a6b2f; }
+    #feedback.err { background: #ffe3e3; border: 2px solid #fa5252; color: #c0392b; }
+    #feedback .fb-icon { font-size: 1.5rem; flex-shrink: 0; }
+    #feedback .fb-text { line-height: 1.55; }
+    #feedback .fb-hint { font-weight: 600; font-size: 0.93rem; margin-top: 5px; }
+
+    /* =============================================
+       BARRA DE PROGRESO
+    ============================================= */
+    .progress-bar-wrap {
+      background: var(--surface2);
+      border-radius: 20px;
+      height: 8px;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    #progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-light), var(--primary));
+      border-radius: 20px;
+      transition: width 0.45s ease;
+    }
+
+    /* =============================================
+       PANTALLA FINAL
+    ============================================= */
+    #screen-end {
+      display: none;
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 48px 40px;
+      text-align: center;
+    }
+    #screen-end .trophy { font-size: 5rem; margin-bottom: 14px; }
+    #screen-end h2 { font-family: var(--font-title); font-size: 1.9rem; color: var(--primary); margin-bottom: 8px; }
+    #screen-end .final-score { font-family: var(--font-title); font-size: 3.5rem; color: var(--accent); margin: 10px 0 4px; }
+    #screen-end .final-msg { font-size: 1.05rem; color: var(--text-soft); margin-bottom: 28px; line-height: 1.7; }
+
+    .closing-quote {
+      background: linear-gradient(135deg, var(--primary) 0%, #364fc7 100%);
+      color: white;
+      border-radius: var(--radius);
+      padding: 22px 28px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      line-height: 1.65;
+      margin-bottom: 26px;
+      text-align: left;
+    }
+    .para-pensar {
+      background: #fff8e1;
+      border: 2px solid #ffd980;
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      text-align: left;
+      margin-bottom: 28px;
+    }
+    .para-pensar h3 { font-family: var(--font-title); font-size: 1.25rem; color: #b45309; margin-bottom: 14px; }
+    .para-pensar ol { padding-left: 22px; }
+    .para-pensar li { font-size: 1rem; color: var(--text); margin-bottom: 10px; line-height: 1.55; font-weight: 600; }
+
+    /* =============================================
+       RESPONSIVE
+    ============================================= */
+    @media (max-width: 660px) {
+      .boards-wrap { grid-template-columns: 1fr; }
+      #header { flex-direction: column; gap: 10px; text-align: center; padding: 16px; }
+      #screen-intro, #screen-end { padding: 28px 16px; }
+      .challenge-header { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ================== HEADER ================== -->
+<header id="header">
+  <div>
+    <h1>🔢 Ordena el Algoritmo</h1>
+    <div class="subtitle">7.º EBI / 1.º Ciclo Básico Nocturno · Algoritmos cotidianos</div>
+  </div>
+  <div id="score-panel">
+    <div class="score-label">Puntaje</div>
+    <div class="score-value" id="score-display">0 / 5</div>
+  </div>
+</header>
+
+<!-- ================== MAIN ================== -->
+<div id="main">
+
+  <!-- PANTALLA INICIO -->
+  <div id="screen-intro">
+    <div class="big-icon">🧩</div>
+    <h2>¡Bienvenido/a!</h2>
+    <p>
+      En este juego vas a ordenar los pasos de situaciones de la vida cotidiana,
+      igual que hace una computadora cuando sigue un <strong>algoritmo</strong>.
+    </p>
+    <div class="hint-box">
+      <strong>¿Cómo se juega?</strong><br>
+      1. Leé la situación y los pasos que aparecen desordenados.<br>
+      2. <strong>Arrastrá y soltá</strong> las tarjetas al panel derecho, en el orden correcto.<br>
+      3. Si un paso <em>no corresponde</em> a la tarea, llevalo a la zona <strong>"Pasos innecesarios"</strong>.<br>
+      4. Presioná <strong>"Comprobar"</strong> para ver si acertaste.<br>
+      5. ¡Completá los 5 desafíos!
+    </div>
+    <button class="btn btn-primary" onclick="startGame()">🚀 Comenzar</button>
+  </div>
+
+  <!-- PANTALLA JUEGO -->
+  <div id="screen-game">
+
+    <!-- Barra de progreso -->
+    <div class="progress-bar-wrap">
+      <div id="progress-bar" style="width:0%"></div>
+    </div>
+
+    <!-- Encabezado del desafío -->
+    <div class="challenge-header">
+      <div class="challenge-number" id="chal-num">1</div>
+      <div class="challenge-info">
+        <h2 id="chal-title">Título</h2>
+        <p class="consigna" id="chal-consigna">Consigna.</p>
+        <span class="tag-distractor" id="chal-distractor-tag">⚠ Este desafío tiene pasos distractores</span>
+      </div>
+    </div>
+
+    <!-- Tableros principales -->
+    <div class="boards-wrap">
+      <!-- Pasos desordenados -->
+      <div class="board">
+        <div class="board-title">Pasos disponibles <span id="pool-count">0</span></div>
+        <div class="drop-zone" id="board-pool"
+             ondragover="onDragOver(event)"
+             ondragleave="onDragLeave(event)"
+             ondrop="onDrop(event,'pool')">
+        </div>
+      </div>
+
+      <!-- Orden del estudiante -->
+      <div class="board">
+        <div class="board-title">Tu orden de pasos <span id="order-count">0</span></div>
+        <div class="drop-zone" id="board-order"
+             ondragover="onDragOver(event)"
+             ondragleave="onDragLeave(event)"
+             ondrop="onDrop(event,'order')">
+        </div>
+      </div>
+    </div>
+
+    <!-- Zona pasos innecesarios -->
+    <div class="unnecessary-zone-wrap">
+      <div class="board-title">🗑 Pasos innecesarios (distractores) <span id="dis-count">0</span></div>
+      <!-- El texto de ayuda está FUERA del drop-zone para que no se elimine al hacer innerHTML='' -->
+      <p class="discard-help">Arrastrá aquí los pasos que NO corresponden a la tarea.</p>
+      <div class="drop-zone" id="board-discard"
+           ondragover="onDragOver(event)"
+           ondragleave="onDragLeave(event)"
+           ondrop="onDrop(event,'discard')">
+      </div>
+    </div>
+
+    <!-- Botones -->
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-check"  onclick="checkAnswer()">✅ Comprobar</button>
+      <button class="btn btn-gray"    id="btn-retry"  onclick="retryChallenge()" style="display:none">🔄 Reintentar</button>
+      <button class="btn btn-accent"  id="btn-next"   onclick="nextChallenge()"  style="display:none">➡ Siguiente desafío</button>
+    </div>
+
+    <!-- Retroalimentación -->
+    <div id="feedback">
+      <span class="fb-icon" id="fb-icon">✅</span>
+      <div class="fb-text">
+        <div id="fb-main"></div>
+        <div class="fb-hint" id="fb-hint"></div>
+      </div>
+    </div>
+
+  </div><!-- /screen-game -->
+
+  <!-- PANTALLA FINAL -->
+  <div id="screen-end">
+    <div class="trophy" id="end-trophy">🏆</div>
+    <h2>¡Terminaste el juego!</h2>
+    <div class="final-score" id="end-score">0 / 5</div>
+    <p class="final-msg" id="end-msg"></p>
+
+    <div class="closing-quote">
+      💡 Un algoritmo no es solo una lista de pasos: es una <strong>secuencia ordenada</strong>
+      que permite resolver un problema.
+    </div>
+
+    <div class="para-pensar">
+      <h3>🤔 Para pensar</h3>
+      <ol>
+        <li>¿Qué pasó cuando los pasos estaban en otro orden? ¿La tarea podía completarse igual?</li>
+        <li>¿Qué pasos eran necesarios y cuáles no? ¿Por qué algunos parecían válidos pero no lo eran?</li>
+        <li>¿En qué otras situaciones de la vida diaria usamos algoritmos, aunque no los llamemos así?</li>
+      </ol>
+    </div>
+
+    <button class="btn btn-primary" onclick="restartGame()">🔁 Volver a jugar</button>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+/* ============================================================
+   DATOS DE LOS DESAFÍOS
+============================================================ */
+const challenges = [
+
+  /* ── 1. PREPARAR UN MATE ── */
+  {
+    title: "Preparar un mate",
+    consigna: "Ordená los pasos para preparar un mate correctamente. Identificá si hay algún paso que no corresponde.",
+    steps: [
+      { id: "m1", text: "Calentar el agua (sin que hierva, a unos 75-80 °C).", type: "required" },
+      { id: "m2", text: "Llenar el mate con yerba hasta las 3/4 partes.", type: "required" },
+      { id: "m3", text: "Cubrir la boca del mate con la mano y sacudirlo para que la yerba fina quede arriba.", type: "required" },
+      { id: "m4", text: "Insertar la bombilla inclinada en la parte baja donde hay menos yerba.", type: "required" },
+      { id: "m5", text: "Verter el agua caliente despacio por el costado de la bombilla.", type: "required" },
+      { id: "m6", text: "Beber el mate.", type: "required" },
+      { id: "md1", text: "Hervir el agua a 100 °C para que salga más fuerte.", type: "distractor" },
+    ],
+    correctOrder: ["m2","m3","m4","m1","m5","m6"],
+    hint: "Revisá: ¿poner el agua antes de la yerba tiene sentido? ¿Y la temperatura del agua importa?",
+    hintDistractor: "Cuidado: hervir el agua arruina el mate. Ese paso es un distractor; movelo a la zona de innecesarios.",
+  },
+
+  /* ── 2. ENCENDER LA PC Y ABRIR UN PROGRAMA ── */
+  {
+    title: "Encender la computadora y abrir un programa",
+    consigna: "Poné en orden los pasos para encender la computadora y abrir un programa. Identificá los pasos innecesarios.",
+    steps: [
+      { id: "c1", text: "Presionar el botón de encendido de la computadora.", type: "required" },
+      { id: "c2", text: "Esperar a que el sistema operativo cargue la pantalla de inicio.", type: "required" },
+      { id: "c3", text: "Ingresar la contraseña de usuario (si es necesario).", type: "required" },
+      { id: "c4", text: "Hacer doble clic en el ícono del programa que queremos abrir.", type: "required" },
+      { id: "c5", text: "Esperar a que el programa termine de cargar.", type: "required" },
+      { id: "cd1", text: "Desconectar el cable de corriente antes de encender.", type: "distractor" },
+      { id: "cd2", text: "Reiniciar el sistema dos veces antes de ingresar.", type: "distractor" },
+    ],
+    correctOrder: ["c1","c2","c3","c4","c5"],
+    hint: "¿Podés abrir un programa antes de que el sistema cargue? Revisá el orden de los primeros pasos.",
+    hintDistractor: "Hay dos pasos que podrían dañar el equipo o no tienen sentido. Identificalos y movelos a la zona de innecesarios.",
+  },
+
+  /* ── 3. ENVIAR UN MENSAJE POR CELULAR ── */
+  {
+    title: "Enviar un mensaje por celular",
+    consigna: "Ordená los pasos para enviar un mensaje de texto a un contacto desde el celular.",
+    steps: [
+      { id: "s1", text: "Desbloquear el celular (huella, PIN o patrón).", type: "required" },
+      { id: "s2", text: "Abrir la aplicación de mensajes.", type: "required" },
+      { id: "s3", text: "Seleccionar el contacto al que querés escribir.", type: "required" },
+      { id: "s4", text: "Escribir el mensaje en el campo de texto.", type: "required" },
+      { id: "s5", text: "Presionar el botón Enviar.", type: "required" },
+      { id: "s6", text: "Verificar que el mensaje fue entregado.", type: "required" },
+      { id: "sd1", text: "Apagar el Wi-Fi para que el mensaje vaya más rápido.", type: "distractor" },
+    ],
+    correctOrder: ["s1","s2","s3","s4","s5","s6"],
+    hint: "¿Podés escribir el mensaje antes de abrir la app? ¿Y antes de elegir el destinatario?",
+    hintDistractor: "Apagar el Wi-Fi no hace falta para enviar un mensaje. Ese paso es un distractor.",
+  },
+
+  /* ── 4. BUSCAR INFORMACIÓN CONFIABLE EN INTERNET ── */
+  {
+    title: "Buscar información confiable en internet",
+    consigna: "Ordená los pasos para buscar y usar información confiable en internet. Cuidado con los pasos incorrectos.",
+    steps: [
+      { id: "i1", text: "Abrir el navegador de internet.", type: "required" },
+      { id: "i2", text: "Escribir el tema de búsqueda en el buscador.", type: "required" },
+      { id: "i3", text: "Leer los títulos y resúmenes de los resultados.", type: "required" },
+      { id: "i4", text: "Elegir fuentes confiables (sitios educativos, científicos u oficiales).", type: "required" },
+      { id: "i5", text: "Leer la información y tomar notas.", type: "required" },
+      { id: "i6", text: "Verificar la información en al menos otra fuente.", type: "required" },
+      { id: "id1", text: "Copiar y pegar todo el texto sin leerlo.", type: "distractor" },
+      { id: "id2", text: "Usar siempre el primer resultado sin revisar la fuente.", type: "distractor" },
+    ],
+    correctOrder: ["i1","i2","i3","i4","i5","i6"],
+    hint: "Recordá: no toda la información en internet es confiable. ¿Cuál es el orden que permite evaluar las fuentes?",
+    hintDistractor: "Hay pasos que representan malas prácticas. Identificalos y movelos a la zona de innecesarios.",
+  },
+
+  /* ── 5. GUARDAR UN ARCHIVO ── */
+  {
+    title: "Guardar un archivo con nombre correcto en una carpeta",
+    consigna: "Ordená los pasos para guardar correctamente un archivo en la computadora.",
+    steps: [
+      { id: "a1", text: "Terminar de escribir o crear el documento.", type: "required" },
+      { id: "a2", text: "Ir al menú Archivo y seleccionar 'Guardar como'.", type: "required" },
+      { id: "a3", text: "Elegir la carpeta donde querés guardar el archivo.", type: "required" },
+      { id: "a4", text: "Escribir un nombre claro y descriptivo (ej.: 'Trabajo_Algoritmos_Junio').", type: "required" },
+      { id: "a5", text: "Elegir el formato del archivo (ej.: .docx, .pdf).", type: "required" },
+      { id: "a6", text: "Hacer clic en 'Guardar'.", type: "required" },
+      { id: "ad1", text: "Guardar el archivo con el nombre '123' en el escritorio para encontrarlo rápido.", type: "distractor" },
+    ],
+    correctOrder: ["a1","a2","a3","a4","a5","a6"],
+    hint: "¿Hay que terminar el documento antes de guardarlo? ¿Y dónde elegís la carpeta: antes o después del nombre?",
+    hintDistractor: "Usar un nombre sin sentido y guardar todo en el escritorio es una mala práctica. Ese paso es un distractor.",
+  },
+];
+
+/* ============================================================
+   ESTADO DEL JUEGO
+============================================================ */
+let currentIndex = 0;   // índice del desafío actual
+let score        = 0;   // cantidad de desafíos aprobados
+let draggingId   = null; // id de la tarjeta en vuelo
+
+/* ============================================================
+   INICIAR / REINICIAR
+============================================================ */
+function startGame() {
+  currentIndex = 0;
+  score        = 0;
+  updateScore();
+  document.getElementById('screen-intro').style.display = 'none';
+  document.getElementById('screen-end').style.display   = 'none';
+  document.getElementById('screen-game').style.display  = 'block';
+  loadChallenge(currentIndex);
+}
+
+function restartGame() {
+  startGame();
+}
+
+/* ============================================================
+   CARGAR DESAFÍO
+============================================================ */
+function loadChallenge(idx) {
+  const ch = challenges[idx];
+
+  // Encabezado
+  document.getElementById('chal-num').textContent      = idx + 1;
+  document.getElementById('chal-title').textContent    = ch.title;
+  document.getElementById('chal-consigna').textContent = ch.consigna;
+
+  // Mostrar tag de distractor solo si hay pasos de ese tipo
+  const tag = document.getElementById('chal-distractor-tag');
+  const hasDistractor = ch.steps.some(s => s.type === 'distractor');
+  tag.style.display = hasDistractor ? 'inline-block' : 'none';
+
+  // Progreso
+  document.getElementById('progress-bar').style.width =
+    ((idx / challenges.length) * 100) + '%';
+
+  // Vaciar los tres drop-zones
+  ['board-pool','board-order','board-discard'].forEach(id => {
+    document.getElementById(id).innerHTML = '';
+  });
+
+  // Crear tarjetas mezcladas y ponerlas en el pool
+  shuffle([...ch.steps]).forEach(step => {
+    document.getElementById('board-pool').appendChild(createCard(step));
+  });
+
+  // Botones
+  setButtons({ check: true, retry: false, next: false });
+
+  // Ocultar feedback (usando style.display directamente, no clases)
+  hideFeedback();
+  updateCounts();
+}
+
+/* ============================================================
+   CREAR TARJETA
+============================================================ */
+function createCard(step) {
+  const div = document.createElement('div');
+  div.className    = 'step-card' + (step.type === 'distractor' ? ' distractor' : '');
+  div.draggable    = true;
+  div.dataset.id   = step.id;
+  div.dataset.type = step.type;
+  div.innerHTML    = `<span class="step-num"></span>${step.text}`;
+
+  div.addEventListener('dragstart', () => {
+    draggingId = step.id;
+    // Timeout para que el snapshot del drag capture la tarjeta sin la clase
+    setTimeout(() => div.classList.add('dragging'), 0);
+  });
+  div.addEventListener('dragend', () => {
+    div.classList.remove('dragging');
+    draggingId = null;
+    updateCounts();
+    updateStepNumbers();
+  });
+
+  return div;
+}
+
+/* ============================================================
+   DRAG & DROP
+   FIX: onDragLeave usa relatedTarget para evitar falsos disparos
+        cuando el cursor pasa por encima de los hijos del drop-zone.
+============================================================ */
+function onDragOver(e) {
+  e.preventDefault();
+  e.currentTarget.classList.add('drag-over');
+}
+
+function onDragLeave(e) {
+  // Solo quitar la clase si el destino del cursor está fuera del drop-zone
+  if (!e.currentTarget.contains(e.relatedTarget)) {
+    e.currentTarget.classList.remove('drag-over');
+  }
+}
+
+function onDrop(e, zone) {
+  e.preventDefault();
+  e.stopPropagation(); // FIX: evitar que el drop burbujee al document
+  e.currentTarget.classList.remove('drag-over');
+
+  if (!draggingId) return;
+
+  const targetZone = document.getElementById(
+    zone === 'pool'    ? 'board-pool' :
+    zone === 'order'   ? 'board-order' : 'board-discard'
+  );
+
+  const card = document.querySelector(`[data-id="${draggingId}"]`);
+  if (!card) return;
+
+  // En board-order se puede insertar en posición exacta
+  if (zone === 'order') {
+    const afterEl = getDragAfterElement(targetZone, e.clientY);
+    afterEl ? targetZone.insertBefore(card, afterEl) : targetZone.appendChild(card);
+  } else {
+    targetZone.appendChild(card);
+  }
+
+  // Limpiar colores de validación para que el estudiante vea resultado limpio
+  card.classList.remove('correct', 'incorrect');
+  updateCounts();
+  updateStepNumbers();
+
+  // Si movió algo después de un intento fallido, permitir volver a comprobar
+  // sin necesidad de presionar "Reintentar"
+  const btnCheck = document.getElementById('btn-check');
+  if (btnCheck.disabled && document.getElementById('btn-retry').style.display !== 'none') {
+    btnCheck.disabled = false;
+    hideFeedback();
+  }
+}
+
+/* Calcula delante de qué elemento insertar según posición Y del mouse */
+function getDragAfterElement(container, y) {
+  const cards = [...container.querySelectorAll('.step-card:not(.dragging)')];
+  return cards.reduce((closest, child) => {
+    const box    = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+    if (offset < 0 && offset > closest.offset) {
+      return { offset, element: child };
+    }
+    return closest;
+  }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+/* ============================================================
+   CONTADORES Y NÚMEROS DE POSICIÓN
+============================================================ */
+function updateCounts() {
+  document.getElementById('pool-count').textContent  =
+    document.getElementById('board-pool').querySelectorAll('.step-card').length;
+  document.getElementById('order-count').textContent =
+    document.getElementById('board-order').querySelectorAll('.step-card').length;
+  document.getElementById('dis-count').textContent   =
+    document.getElementById('board-discard').querySelectorAll('.step-card').length;
+}
+
+function updateStepNumbers() {
+  document.getElementById('board-order')
+    .querySelectorAll('.step-card .step-num')
+    .forEach((num, i) => { num.textContent = i + 1; });
+}
+
+/* ============================================================
+   COMPROBAR RESPUESTA
+============================================================ */
+function checkAnswer() {
+  const ch = challenges[currentIndex];
+
+  const orderedCards = [...document.getElementById('board-order').querySelectorAll('.step-card')];
+  const orderedIds   = orderedCards.map(c => c.dataset.id);
+  const discardedIds = [...document.getElementById('board-discard').querySelectorAll('.step-card')]
+                         .map(c => c.dataset.id);
+
+  // ¿Hay distractores mezclados en el orden?
+  const distractorsInOrder = orderedIds.filter(id => {
+    const s = ch.steps.find(s => s.id === id);
+    return s && s.type === 'distractor';
+  });
+
+  // ¿Hay pasos requeridos descartados?
+  const requiredInDiscard = discardedIds.filter(id => {
+    const s = ch.steps.find(s => s.id === id);
+    return s && s.type === 'required';
+  });
+
+  // Solo los requeridos en el panel de orden
+  const onlyRequired = orderedIds.filter(id => {
+    const s = ch.steps.find(s => s.id === id);
+    return s && s.type === 'required';
+  });
+
+  const orderCorrect   = JSON.stringify(onlyRequired) === JSON.stringify(ch.correctOrder);
+  const noDistractors  = distractorsInOrder.length === 0;
+  const noMissingSteps = requiredInDiscard.length === 0;
+  const allPlaced      = orderedIds.length + discardedIds.length === ch.steps.length; // todos movidos del pool
+
+  // También verificar que no queden pasos en el pool sin clasificar
+  const poolIds = [...document.getElementById('board-pool').querySelectorAll('.step-card')]
+                    .map(c => c.dataset.id);
+  if (poolIds.length > 0) {
+    showFeedback('err',
+      '❌ Aún hay pasos sin clasificar.',
+      'Mové todos los pasos: los que correspondan al orden y los innecesarios a la zona de distractores.'
+    );
+    setButtons({ check: false, retry: true, next: false });
+    return;
+  }
+
+  const isFullyCorrect = orderCorrect && noDistractors && noMissingSteps;
+
+  // Colorear tarjetas del panel de orden
+  orderedCards.forEach(card => {
+    card.classList.remove('correct', 'incorrect');
+    const id   = card.dataset.id;
+    const step = ch.steps.find(s => s.id === id);
+    if (step.type === 'distractor') {
+      card.classList.add('incorrect');
+    } else {
+      const pos = onlyRequired.indexOf(id);
+      card.classList.add(
+        pos !== -1 && ch.correctOrder[pos] === id ? 'correct' : 'incorrect'
+      );
+    }
+  });
+
+  if (isFullyCorrect) {
+    score++;
+    updateScore();
+    showFeedback('ok',
+      '🎉 ¡Muy bien! El orden es correcto.',
+      'Completaste este desafío. Presioná "Siguiente desafío" cuando quieras continuar.'
+    );
+    setButtons({ check: false, retry: false, next: true });
+  } else {
+    let hint = ch.hint;
+    if (distractorsInOrder.length > 0) hint = ch.hintDistractor;
+    if (requiredInDiscard.length > 0)  hint = 'Hay pasos necesarios en la zona de distractores. Revisalos y movelos al orden.';
+    showFeedback('err', '❌ Hay algo que no está bien todavía.', hint);
+    setButtons({ check: false, retry: true, next: false });
+  }
+}
+
+/* ============================================================
+   REINTENTAR
+============================================================ */
+function retryChallenge() {
+  loadChallenge(currentIndex);
+}
+
+/* ============================================================
+   SIGUIENTE DESAFÍO
+============================================================ */
+function nextChallenge() {
+  currentIndex++;
+  if (currentIndex >= challenges.length) {
+    showEndScreen();
+  } else {
+    loadChallenge(currentIndex);
+  }
+}
+
+/* ============================================================
+   PANTALLA FINAL
+============================================================ */
+function showEndScreen() {
+  document.getElementById('screen-game').style.display = 'none';
+  document.getElementById('screen-end').style.display  = 'block';
+  document.getElementById('progress-bar').style.width  = '100%';
+
+  document.getElementById('end-score').textContent = `${score} / ${challenges.length}`;
+
+  let trophy, msg;
+  if (score === challenges.length) {
+    trophy = '🏆';
+    msg = '¡Perfecto! Resolviste todos los desafíos correctamente. ¡Sos un/a experto/a en algoritmos!';
+  } else if (score >= 3) {
+    trophy = '🥇';
+    msg = `¡Muy bien! Resolviste ${score} de ${challenges.length} desafíos. ¡Seguí practicando!`;
+  } else {
+    trophy = '🥉';
+    msg = `Resolviste ${score} de ${challenges.length} desafíos. ¡No te rindas, volvé a intentarlo!`;
+  }
+  document.getElementById('end-trophy').textContent = trophy;
+  document.getElementById('end-msg').textContent    = msg;
+  updateScore();
+}
+
+/* ============================================================
+   HELPERS
+============================================================ */
+function updateScore() {
+  document.getElementById('score-display').textContent = `${score} / ${challenges.length}`;
+}
+
+/**
+ * Controla la visibilidad de los tres botones de acción.
+ * check:true  → visible y habilitado
+ * retry:true  → visible
+ * next:true   → visible
+ */
+function setButtons({ check, retry, next }) {
+  const btnCheck = document.getElementById('btn-check');
+  const btnRetry = document.getElementById('btn-retry');
+  const btnNext  = document.getElementById('btn-next');
+
+  btnCheck.style.display = check ? 'inline-block' : 'inline-block'; // siempre visible
+  btnCheck.disabled      = !check;
+  btnRetry.style.display = retry ? 'inline-block' : 'none';
+  btnNext.style.display  = next  ? 'inline-block' : 'none';
+}
+
+/**
+ * Muestra la caja de retroalimentación.
+ * Se usa style.display para evitar conflictos con las clases CSS de color.
+ */
+function showFeedback(type, main, hint) {
+  const fb = document.getElementById('feedback');
+  fb.className = type;          // aplica colores ('ok' o 'err')
+  fb.style.display = 'flex';   // hace visible el elemento
+  document.getElementById('fb-icon').textContent = type === 'ok' ? '🎉' : '🔎';
+  document.getElementById('fb-main').textContent = main;
+  document.getElementById('fb-hint').textContent = hint;
+}
+
+/**
+ * Oculta la caja de retroalimentación.
+ * FIX: se controla SOLO con style.display para no depender de si
+ * hay o no una clase CSS que overrides el display.
+ */
+function hideFeedback() {
+  const fb = document.getElementById('feedback');
+  fb.style.display = 'none';
+  fb.className     = '';   // limpiar clase de color también
+}
+
+/* Fisher-Yates shuffle */
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+</script>
+</body>
+</html>
